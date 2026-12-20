@@ -1,0 +1,178 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rabi Mobilya – Pres Takip</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#24404f"><link rel="icon" href="icon.svg">
+<style>
+:root{--bg:#f3f1ee;--ink:#1d2428;--mut:#5d6a72;--card:#fff;--br:#d9d5cf;--pri:#24404f;--on:#fff;--a:#2f7f9e;--b:#c9822b;--ok:#2d7a4f;--bad:#b3392f}
+@media(prefers-color-scheme:dark){:root{--bg:#161b1e;--ink:#e8e6e2;--mut:#9aa5ab;--card:#20272b;--br:#38434a;--pri:#3d6a80;--a:#5db0d1;--b:#e0a24f}}
+*{box-sizing:border-box}body{margin:0;font:17px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:84px}
+header{background:var(--pri);color:var(--on);padding:12px 16px;display:flex;align-items:center;gap:12px;padding-top:max(12px,env(safe-area-inset-top))}
+header img{height:36px;border-radius:4px}header b{font-size:20px}header small{opacity:.8;display:block}
+main{max-width:900px;margin:auto;padding:14px}.card{background:var(--card);border:1px solid var(--br);border-radius:8px;padding:14px;margin-bottom:12px}
+h2{margin:0 0 10px;font-size:19px}h3{margin:14px 0 6px;font-size:17px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--br);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;color:var(--mut);padding:14px 2px;font-size:15px}nav button.on{color:var(--pri);font-weight:700;box-shadow:inset 0 3px var(--pri)}
+@media(prefers-color-scheme:dark){nav button.on{color:var(--a);box-shadow:inset 0 3px var(--a)}}
+button.b,.big{background:var(--pri);color:var(--on);border:0;border-radius:8px;padding:13px 18px;font-size:17px}button.g{background:none;border:1px solid var(--br);color:var(--ink);border-radius:8px;padding:10px 14px;font-size:16px}
+.big{width:100%;padding:24px;font-size:24px;font-weight:700;margin-bottom:12px}.r{background:var(--bad)!important;color:#fff!important;border:0!important}
+label{display:block;margin:10px 0 3px;font-weight:600;font-size:15px}input,select,textarea{width:100%;font:inherit;padding:12px;border:1px solid var(--br);border-radius:8px;background:var(--bg);color:var(--ink)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.k{background:var(--bg);border-radius:8px;padding:10px}.k b{font-size:26px;display:block}.k span{color:var(--mut);font-size:14px}
+.seg{display:flex;gap:8px}.seg label{flex:1;margin:0}.seg input{display:none}.seg span{display:block;text-align:center;padding:14px;border:2px solid var(--br);border-radius:8px}.seg input:checked+span{border-color:var(--pri);background:var(--pri);color:#fff}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:6px 4px;border-bottom:1px solid var(--br);text-align:left;vertical-align:top}.mut{color:var(--mut);font-size:14px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.t1{color:var(--a)}.t2{color:var(--b)}.warn{background:#fff3cd;color:#5a4400;padding:10px;border-radius:8px;margin:8px 0;font-size:15px}.toast{position:fixed;top:12px;left:12px;right:12px;background:var(--ok);color:#fff;padding:14px;border-radius:8px;z-index:9;text-align:center}
+.sc{overflow-x:auto}svg text{fill:var(--ink);font-size:11px}
+</style></head><body>
+<header><img id="logo" hidden><div><b>Rabi Mobilya</b><small>Membran Pres Üretim Takibi</small></div></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+//PURE
+const BLOCKS=[{id:1,s:"18:00",e:"20:00",m:120},{id:2,s:"20:15",e:"22:30",m:135},{id:3,s:"23:00",e:"01:30",m:150},{id:4,s:"01:45",e:"04:00",m:135}];
+const pad=n=>String(n).padStart(2,"0"),ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const addDays=(s,n)=>{const d=new Date(s+"T12:00");d.setDate(d.getDate()+n);return ymd(d)};
+const workday=(d=new Date())=>d.getHours()<5?addDays(ymd(d),-1):ymd(d); // 00:00-04:59 önceki çalışma gününe aittir
+const weekStart=s=>{const d=new Date(s+"T12:00");return addDays(s,-((d.getDay()+6)%7))};
+function calc(rule,qty,manual,carry){ // rule {k:'div',n}|{k:'manual'}
+ if(manual!==""&&manual!=null&&!isNaN(manual))return{press:+manual,method:"manuel",rem:rule.k==="div"?carry:null};
+ if(rule.k==="div"){const t=carry+qty;return{press:Math.floor(t/rule.n),method:rule.n+" adet = 1 pres",rem:t%rule.n}}
+ return{press:null,method:"manuel",rem:null}}
+const pct=(a,b)=>b===0||b==null?null:(a-b)/b*100;
+function agg(recs){ // blok = tarih+blok+çalışma şekli; boş blok sayılmaz
+ const m={};recs.forEach(r=>{const k=r.date+"|"+r.block+"|"+r.mode;const o=m[k]=m[k]||{date:r.date,block:r.block,mode:r.mode,press:0,mat:0,def:0,fire:{}};o.press+=r.press;o.mat+=r.qty;o.def+=r.def||0;if(r.fire)o.fire[r.fireUnit]=(o.fire[r.fireUnit]||0)+r.fire});
+ const out={};["tek","cift"].forEach(md=>{const bs=Object.values(m).filter(b=>b.mode===md),n=bs.length,p=bs.reduce((a,b)=>a+b.press,0),h=bs.reduce((a,b)=>a+BLOCKS[b.block-1].m/60,0),fire={};
+  bs.forEach(b=>Object.entries(b.fire).forEach(([u,v])=>fire[u]=(fire[u]||0)+v));
+  out[md]={n,press:p,avg:n?p/n:null,hourly:h?p/h:null,mat:bs.reduce((a,b)=>a+b.mat,0),def:bs.reduce((a,b)=>a+b.def,0),fire}});return out}
+//END
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const DEF=()=>({v:1,records:[],names:[],types:[{n:"Kapak",rule:{k:"div",n:3}},{n:"Çekmece",rule:{k:"manual"}}],machines:[],units:["adet","kg","m²","m"],logo:"",remind:["19:55","22:25","01:25","03:55"],notified:{}});
+let S=DEF(),view="home",edit=null,flash="",R={p:"day",d:workday(),mach:"",q:""};
+const db=()=>new Promise((ok,no)=>{const r=indexedDB.open("rabi-pres",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function load(){const d=await db();return new Promise(ok=>{const q=d.transaction("kv").objectStore("kv").get("state");q.onsuccess=()=>ok(q.result)})}
+async function save(){const d=await db();return new Promise((ok,no)=>{const t=d.transaction("kv","readwrite");t.objectStore("kv").put(S,"state");t.oncomplete=ok;t.onerror=()=>no(t.error)})}
+const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(16).slice(2);
+const MODE={tek:"Tek kişi",cift:"Çift kişi"},rule=t=>(S.types.find(x=>x.n===t)||{rule:{k:"manual"}}).rule;
+const lastRem=(n,t,skip)=>{const l=S.records.filter(r=>r.name===n&&r.type===t&&r.rem!=null&&r.id!==skip).sort((a,b)=>a.created<b.created?-1:1).pop();return l?l.rem:0};
+function currentBlock(){const n=new Date(),m=n.getHours()*60+n.getMinutes();const x=BLOCKS.map(b=>{let s=+b.s.slice(0,2)*60+ +b.s.slice(3);if(b.id==4)s+=1440;if(b.id==3&&m<300)s=s;return s});const mm=m<300?m+1440:m;let id=1;BLOCKS.forEach((b,i)=>{if(mm>=x[i])id=b.id});return id}
+function nextBlock(){const mm=(()=>{const n=new Date(),m=n.getHours()*60+n.getMinutes();return m<300?m+1440:m})();for(const b of BLOCKS){let s=+b.s.slice(0,2)*60+ +b.s.slice(3);if(b.id==4)s+=1440;if(s>mm)return b}return null}
+const bl=id=>{const b=BLOCKS[id-1];return `${id}. blok ${b.s}–${b.e}`};
+const tabs=[["home","Ana"],["hist","Kayıtlar"],["rep","Rapor"],["mat","Malzeme"],["set","Ayarlar"]];
+function go(v){view=v;edit=null;render()}
+function render(){$("#nav").innerHTML=tabs.map(([k,l])=>`<button class="${view===k||(view==="form"&&k==="home")?"on":""}" onclick="go('${k}')">${l}</button>`).join("");
+ if(S.logo){$("#logo").src=S.logo;$("#logo").hidden=false}
+ $("#app").innerHTML=({home:vHome,form:vForm,hist:vHist,rep:vRep,mat:vMat,set:vSet})[view]();scrollTo(0,0);
+ if(flash){const t=document.createElement("div");t.className="toast";t.textContent=flash;document.body.append(t);flash="";setTimeout(()=>t.remove(),2500)}}
+function vHome(){const td=workday(),rs=S.records.filter(r=>r.date===td),a=agg(rs),sum=k=>rs.reduce((x,r)=>x+(r[k]||0),0),last=[...S.records].sort((a,b)=>a.created<b.created?-1:1).pop(),nb=nextBlock();
+ const fire=Object.entries(rs.reduce((o,r)=>(r.fire&&(o[r.fireUnit]=(o[r.fireUnit]||0)+r.fire),o),{})).map(([u,v])=>v+" "+u).join(", ")||"0";
+ const av=m=>a[m].avg==null?"–":a[m].avg.toFixed(1);
+ return `<button class="big" onclick="edit=null;view='form';render()">ÜRETİM GİRİŞİ</button>
+ <div class="card"><h2>Bugün (${td})</h2><div class="g3"><div class="k"><b>${sum("press")}</b><span>Toplam pres</span></div><div class="k"><b>${sum("qty")}</b><span>Toplam malzeme</span></div><div class="k"><b>${sum("def")}</b><span>Hatalı ürün</span></div><div class="k"><b>${esc(fire)}</b><span>Fire</span></div><div class="k"><b class="t1">${av("tek")}</b><span>Tek kişi ort. pres/blok</span></div><div class="k"><b class="t2">${av("cift")}</b><span>Çift kişi ort. pres/blok</span></div></div></div>
+ <div class="card"><b>Son kayıt:</b> ${last?`${last.date} · ${bl(last.block)} · ${esc(last.name)} · ${last.press} pres <button class="g" onclick="editRec('${last.id}')">Düzenle</button>`:"Henüz kayıt yok. Üretim girişi ile başla."}<br><b>Sıradaki blok:</b> ${nb?bl(nb.id):"Bugünkü bloklar bitti"}</div>`}
+const opts=(l,sel,extra="")=>l.map(x=>`<option ${x===sel?"selected":""}>${esc(x)}</option>`).join("")+extra;
+function vForm(){const r=edit?S.records.find(x=>x.id===edit):null,d=r||{date:workday(),block:currentBlock(),mode:"tek",machine:"",name:S.names[0]?.n||"",type:S.names[0]?.t||"",qty:"",press:"",def:"",fire:"",fireUnit:"adet",note:"",off:""};
+ if(!r&&S.records.length){const l=[...S.records].sort((a,b)=>a.created<b.created?-1:1).pop();Object.assign(d,{mode:l.mode,machine:l.machine,name:l.name,type:l.type})}
+ const OTH="+ Başka bir veri yaz…";
+ return `<div class="card"><h2>${r?"Kaydı düzenle":"Üretim girişi"}</h2>
+ <div class="g2"><div><label>Çalışma tarihi (çalışma günü)</label><input type="date" id="f_date" value="${d.date}"></div><div><label>Çalışma bloğu</label><select id="f_block">${BLOCKS.map(b=>`<option value="${b.id}" ${b.id==d.block?"selected":""}>${bl(b.id)}</option>`).join("")}</select></div></div>
+ <label>Çalışma şekli</label><div class="seg"><label><input type="radio" name="f_mode" value="tek" ${d.mode==="tek"?"checked":""}><span>Tek kişi</span></label><label><input type="radio" name="f_mode" value="cift" ${d.mode==="cift"?"checked":""}><span>Çift kişi</span></label></div>
+ <label>Makine adı</label><select id="f_mach" onchange="oth(this,'f_machN')"><option value="">Makine belirtilmedi</option>${opts(S.machines,d.machine,"<option value='__o'>+ Başka bir makine ekle</option>")}</select><input id="f_machN" placeholder="Yeni makine adı" hidden>
+ <label>Malzeme adı</label><select id="f_name" onchange="oth(this,'f_nameN');pick()">${opts(S.names.map(x=>x.n),d.name,`<option value='__o'>${OTH}</option>`)}</select><input id="f_nameN" placeholder="Yeni malzeme adı" hidden>
+ <label>Malzeme türü</label><select id="f_type" onchange="oth(this,'f_typeN');pick()">${opts(S.types.map(x=>x.n),d.type,`<option value='__o'>${OTH}</option>`)}</select><input id="f_typeN" placeholder="Yeni tür adı" hidden>
+ <div class="g2"><div><label>Malzeme adedi</label><input type="number" inputmode="numeric" min="0" id="f_qty" value="${d.qty}" oninput="pick()"></div><div><label id="f_pl">Pres adedi</label><input type="number" inputmode="numeric" min="0" id="f_press" value="${d.method==="manuel"||(r&&rule(d.type).k==="manual")?d.press:""}" oninput="pick()"></div></div><div id="f_info" class="mut"></div>
+ <div class="g2"><div><label>Hatalı ürün adedi</label><input type="number" inputmode="numeric" min="0" id="f_def" value="${d.def}"></div><div><label>Fire miktarı</label><div class="row"><input type="number" step="any" min="0" id="f_fire" value="${d.fire}" style="flex:1;width:50%"><select id="f_unit" style="flex:1;width:50%">${opts(S.units,d.fireUnit)}</select></div></div></div>
+ <label>Açıklama / not</label><input id="f_note" value="${esc(d.note)}">
+ <label>Pres Dışında Yapılan İşler / Günlük İş Notu</label><textarea id="f_off" rows="3" placeholder="Örn. Kalıp değiştirdim, makine temizliği yaptım">${esc(d.off)}</textarea>
+ <div class="row" style="margin-top:14px"><button class="b" onclick="saveRec()">Kaydet</button><button class="g" onclick="go('home')">Vazgeç</button></div></div><script>pick()<\/script>`}
+function oth(s,id){$("#"+id).hidden=s.value!=="__o"}
+function pick(){const n=$("#f_name");if(!n)return;if(event&&event.target.id==="f_name"){const m=S.names.find(x=>x.n===n.value);if(m&&$("#f_type").value!==m.t)$("#f_type").value=m.t}
+ const t=$("#f_type").value,ru=rule(t),q=+$("#f_qty").value||0,nm=$("#f_name").value;let h="";
+ $("#f_pl").textContent=ru.k==="manual"?"Pres adedi (elle gir)":"Pres adedi (boş = otomatik)";
+ if(ru.k==="div"&&t!=="__o"&&nm!=="__o"){const c=lastRem(nm,t,edit?edit:null),car=edit?(S.records.find(x=>x.id===edit).carryIn||0):c,r=calc(ru,q,$("#f_press").value,car);h=`Önceki kalan: ${car} · Hesaplanan: <b>${r.press} pres</b> · Yeni kalan: <b>${r.rem}</b> (${ru.n} adet = 1 pres)`}
+ else if(ru.k==="manual")h="Bu türde pres adedi otomatik hesaplanmaz.";$("#f_info").innerHTML=h}
+async function saveRec(){const v=id=>$("#"+id).value.trim(),ex=edit?S.records.find(x=>x.id===edit):null;
+ let name=v("f_name")==="__o"?v("f_nameN"):v("f_name"),type=v("f_type")==="__o"?v("f_typeN"):v("f_type"),mach=v("f_mach")==="__o"?v("f_machN"):v("f_mach");
+ if(!name||!type)return alert("Malzeme adı ve türü gerekli.");if(v("f_qty")==="")return alert("Malzeme adedi gerekli.");
+ const eq=(a,b)=>a.toLocaleLowerCase("tr")===b.toLocaleLowerCase("tr"),fx=(l,k,x)=>(l.find(i=>eq(k?i[k]:i,x))||{})[k||"n"];
+ const sn=S.names.find(i=>eq(i.n,name));if(sn)name=sn.n;else{if(!confirm(`"${name}" yeni malzeme olarak eklensin mi?`))return;}
+ const st=S.types.find(i=>eq(i.n,type));if(st)type=st.n;else{S.types.push({n:type,rule:{k:"manual"}});alert(`"${type}" yeni tür eklendi; pres hesabı elle girilecek. Ayarlar'dan kuralı değiştirebilirsin.`)}
+ if(mach){const m=S.machines.find(i=>eq(i,mach));if(m)mach=m;else S.machines.push(mach)}
+ if(!sn)S.names.push({n:name,t:type});else sn.t=type;
+ const qty=+v("f_qty"),ru=ex&&ex.rule?ex.rule:rule(type),carry=ex?(ex.carryIn||0):lastRem(name,type),c=calc(ru,qty,v("f_press"),carry);
+ if(c.press==null)return alert("Bu tür için pres adedini elle gir.");
+ const rec={id:ex?ex.id:uid(),date:v("f_date"),block:+v("f_block"),mode:document.querySelector("[name=f_mode]:checked").value,machine:mach,name,type,qty,press:c.press,method:c.method,rule:ru,carryIn:carry,rem:c.rem,def:+v("f_def")||0,fire:+v("f_fire")||0,fireUnit:v("f_unit"),note:v("f_note"),off:v("f_off"),created:ex?ex.created:new Date().toISOString(),edited:ex?new Date().toISOString():null};
+ if(!ex&&S.records.some(r=>r.date===rec.date&&r.block===rec.block&&r.name===name&&r.qty===qty&&r.mode===rec.mode&&Date.now()-new Date(r.created)<120000)&&!confirm("Az önce aynı kayıt eklendi. Yine de eklensin mi?"))return;
+ if(ex)S.records[S.records.indexOf(ex)]=rec;else S.records.push(rec);
+ try{await save()}catch(e){return alert("KAYIT BAŞARISIZ: "+e)}flash="Kayıt kaydedildi ✓";go("home")}
+function editRec(id){edit=id;view="form";render()}
+async function delRec(id){if(!confirm("Bu kayıt silinsin mi? Geri alınamaz."))return;S.records=S.records.filter(r=>r.id!==id);await save();render()}
+function recRow(r){return `<div class="card"><b>${r.date} · ${bl(r.block)}</b> <span class="${r.mode==="tek"?"t1":"t2"}">${MODE[r.mode]}</span><br>${esc(r.name)} (${esc(r.type)}) · ${r.qty} adet → <b>${r.press} pres</b> <span class="mut">[${esc(r.method)}${r.rem?`, kalan ${r.rem}`:""}]</span><br><span class="mut">Makine: ${esc(r.machine||"Makine belirtilmedi")} · Hatalı: ${r.def} · Fire: ${r.fire} ${esc(r.fireUnit)}</span>${r.note?`<br>Not: ${esc(r.note)}`:""}${r.off?`<br><i>Pres dışı: ${esc(r.off)}</i>`:""}<div class="row" style="margin-top:8px"><button class="g" onclick="editRec('${r.id}')">Düzenle</button><button class="g" onclick="delRec('${r.id}')">Sil</button></div></div>`}
+function vHist(){const q=(R.q||"").toLocaleLowerCase("tr"),l=[...S.records].filter(r=>!q||(r.off+" "+r.note+" "+r.name).toLocaleLowerCase("tr").includes(q)).sort((a,b)=>(b.date+b.block)>(a.date+a.block)?1:-1);
+ return `<input placeholder="Notlarda ara (örn. kalıp değiştirme)" value="${esc(R.q)}" oninput="R.q=this.value;hl()" style="margin-bottom:12px"><div id="hl">${l.map(recRow).join("")||'<div class="card mut">Kayıt yok.</div>'}</div>`}
+function hl(){const p=$("#hl");const keep=R.q;view="hist";const h=vHist();const t=document.createElement("div");t.innerHTML=h;p.innerHTML=t.querySelector("#hl").innerHTML}
+function range(){const d=R.d;if(R.p==="day")return[d,d];if(R.p==="week"){const s=weekStart(d);return[s,addDays(s,6)]}const s=d.slice(0,7)+"-01",e=new Date(+d.slice(0,4),+d.slice(5,7),0);return[s,ymd(e)]}
+function bars(labels,series){const W=Math.max(300,labels.length*(series.length*20+16)+40),H=170,mx=Math.max(1,...series.flatMap(s=>s.v)),bw=18;
+ let o=`<svg width="${W}" height="${H+34}" viewBox="0 0 ${W} ${H+34}"><line x1="30" y1="${H}" x2="${W}" y2="${H}" stroke="#888"/>`;
+ labels.forEach((l,i)=>{const x0=34+i*(series.length*(bw+2)+14);series.forEach((s,j)=>{const v=s.v[i]||0,h=v/mx*(H-20),x=x0+j*(bw+2);o+=`<rect x="${x}" y="${H-h}" width="${bw}" height="${h}" fill="${s.c}"/><text x="${x+bw/2}" y="${H-h-3}" text-anchor="middle">${+v.toFixed(1)}</text>`});o+=`<text x="${x0}" y="${H+14}">${esc(l)}</text>`});
+ return `<div class="sc">${o}</svg></div><div class="mut"><span class="t1">■</span> Tek kişi <span class="t2">■</span> Çift kişi</div>`}
+const SER=(f)=>[{c:"var(--a)",v:f("tek")},{c:"var(--b)",v:f("cift")}];
+function vRep(){const[s,e]=range(),all=S.records.filter(r=>r.date>=s&&r.date<=e),rs=all.filter(r=>!R.mach||(R.mach==="__n"?!r.machine:r.machine===R.mach)),a=agg(rs),f=x=>x==null?"–":(+x.toFixed(1)).toString();
+ const T=a.tek,C=a.cift,fireS=o=>Object.entries(o).map(([u,v])=>v+" "+u).join(", ")||"0";
+ const diff=T.avg!=null&&C.avg!=null?C.avg-T.avg:null,pc=diff==null?null:pct(C.avg,T.avg);
+ const enough=T.n>=3&&C.n>=3;
+ const days=[...new Set(rs.map(r=>r.date))].sort(),dayP=d=>rs.filter(r=>r.date===d).reduce((x,r)=>x+r.press,0);
+ const byD=m=>days.map(d=>agg(rs.filter(r=>r.date===d))[m].press);
+ const types=[...new Set(rs.map(r=>r.type))],tm=(m,t)=>agg(rs.filter(r=>r.type===t))[m];
+ const wk=R.p==="month"?[...new Set(days.map(weekStart))].sort():[];
+ const pe=R.p==="week"?[addDays(s,-7),addDays(e,-7)]:R.p==="month"?(()=>{const p=new Date(+R.d.slice(0,4),+R.d.slice(5,7)-2,1);return[ymd(p),ymd(new Date(p.getFullYear(),p.getMonth()+1,0))]})():null;
+ const prevP=pe?S.records.filter(r=>r.date>=pe[0]&&r.date<=pe[1]).reduce((x,r)=>x+r.press,0):null,tot=rs.reduce((x,r)=>x+r.press,0);
+ const mnames=[...new Set(all.map(r=>r.machine||"Makine belirtilmedi"))];
+ const row=(l,k)=>`<tr><td>${l}</td><td class="t1">${k(T)}</td><td class="t2">${k(C)}</td></tr>`;
+ return `<div class="card"><div class="row"><select style="width:auto" onchange="R.p=this.value;render()">${[["day","Günlük"],["week","Haftalık"],["month","Aylık"]].map(([k,l])=>`<option value="${k}" ${R.p===k?"selected":""}>${l}</option>`).join("")}</select><input type="date" style="width:auto" value="${R.d}" onchange="R.d=this.value||R.d;render()"><select style="width:auto" onchange="R.mach=this.value;render()"><option value="">Tüm makineler</option>${opts(S.machines,R.mach)}<option value="__n" ${R.mach==="__n"?"selected":""}>Makine belirtilmedi</option></select></div><div class="mut">${s} – ${e} · Hafta pazartesi başlar</div></div>
+ ${!rs.length?'<div class="card mut">Bu aralıkta kayıt yok. Kayıt olmayan bloklar sıfır üretim sayılmaz.</div>':`
+ <div class="card"><div class="g3"><div class="k"><b>${tot}</b><span>Toplam pres</span></div><div class="k"><b>${rs.reduce((x,r)=>x+r.qty,0)}</b><span>Toplam malzeme</span></div><div class="k"><b>${T.n+C.n}</b><span>Çalışılan blok</span></div><div class="k"><b>${days.length}</b><span>Çalışılan gün</span></div><div class="k"><b>${rs.reduce((x,r)=>x+r.def,0)}</b><span>Hatalı ürün</span></div><div class="k"><b>${esc(fireS(Object.entries({...T.fire,...C.fire}).reduce((o,[u])=>(o[u]=(T.fire[u]||0)+(C.fire[u]||0),o),{})))}</b><span>Fire</span></div></div>
+ ${prevP!=null?`<p class="mut">Önceki dönem: ${prevP} pres${prevP?` (${tot>=prevP?"+":""}${f(pct(tot,prevP))}%)`:""}</p>`:""}</div>
+ <div class="card"><h2>Tek kişi / Çift kişi</h2><table><tr><th></th><th class="t1">Tek</th><th class="t2">Çift</th></tr>
+ ${row("Blok sayısı",x=>x.n)}${row("Toplam pres",x=>x.press)}${row("Ort. pres/blok",x=>f(x.avg))}${row("Pres/saat (planlanan süre)",x=>f(x.hourly))}${row("Malzeme adedi",x=>x.mat)}${row("Hatalı ürün",x=>x.def)}${row("Fire",x=>esc(fireS(x.fire)))}</table>
+ <p>${diff==null?"Karşılaştırma için her iki çalışma şeklinde de kayıt gerekir.":`Ortalama fark: <b>${f(diff)} pres/blok</b>. ${pc==null?"Tek kişi ortalaması 0 olduğu için yüzde fark hesaplanamaz.":`Çift kişi ortalaması tek kişiden yaklaşık <b>%${f(pc)}</b> ${pc>=0?"yüksek":"düşük"}.`}`}</p>
+ ${!enough&&diff!=null?'<div class="warn">Her çalışma şeklinde en az 3 blok olmadan kesin sonuç verilmez: veri sayısı yetersiz.</div>':""}
+ <div class="mut">Pres/saat, gerçek süre girilmediği için planlanan blok süresiyle hesaplanır (mola düşülmez). Çift kişi üretimi bölünmez.</div>
+ <h3>Malzeme türüne göre ort. pres/blok</h3>${bars(types,SER(m=>types.map(t=>tm(m,t).avg)))}
+ <table>${types.map(t=>`<tr><td>${esc(t)}</td><td class="t1">${tm("tek",t).n} blok</td><td class="t2">${tm("cift",t).n} blok</td></tr>`).join("")}</table></div>
+ <div class="card"><h2>Günlük üretim (toplam pres)</h2>${bars(days.map(d=>d.slice(5)),SER(byD))}
+ ${days.length>1?`<p>En yüksek: <b>${days.reduce((a,d)=>dayP(d)>dayP(a)?d:a)}</b> (${Math.max(...days.map(dayP))}) · En düşük: <b>${days.reduce((a,d)=>dayP(d)<dayP(a)?d:a)}</b> (${Math.min(...days.map(dayP))}) · Günlük ort.: ${f(tot/days.length)}</p>`:""}
+ ${wk.length?`<h3>Haftalık üretim</h3>${bars(wk.map(w=>w.slice(5)),SER(m=>wk.map(w=>agg(rs.filter(r=>weekStart(r.date)===w))[m].press)))}`:""}</div>
+ <div class="card"><h2>Hatalı ürün ve fire</h2>${bars(["Hatalı (adet)","Fire (adet)"],SER(m=>[a[m].def,a[m].fire["adet"]||0]))}<div class="mut">Grafik yalnız "adet" biriminde fireyi gösterir; diğer birimler yukarıdaki tabloda ayrıdır.</div>
+ <table>${[...new Set(rs.map(r=>r.name))].map(n=>{const x=rs.filter(r=>r.name===n);return `<tr><td>${esc(n)}</td><td>Hatalı ${x.reduce((a,r)=>a+r.def,0)}</td><td>Fire ${esc(fireS(x.reduce((o,r)=>(r.fire&&(o[r.fireUnit]=(o[r.fireUnit]||0)+r.fire),o),{})))}</td></tr>`}).join("")}</table></div>
+ <div class="card"><h2>Makineye göre</h2><table>${[...new Set(rs.map(r=>r.machine||"Makine belirtilmedi"))].map(m=>{const x=rs.filter(r=>(r.machine||"Makine belirtilmedi")===m);return `<tr><td>${esc(m)}</td><td>${x.reduce((a,r)=>a+r.press,0)} pres</td><td>${x.reduce((a,r)=>a+r.qty,0)} malzeme</td></tr>`}).join("")}</table></div>
+ ${R.p==="day"?`<div class="card"><h2>Bloklar</h2>${BLOCKS.map(b=>{const x=rs.filter(r=>r.block===b.id);return `<h3>${bl(b.id)}</h3>${x.length?x.map(r=>`<div>${MODE[r.mode]} · ${esc(r.name)}: ${r.qty} adet → <b>${r.press} pres</b>, hatalı ${r.def}, fire ${r.fire} ${esc(r.fireUnit)}</div>`).join(""):'<div class="mut">Kayıt girilmedi</div>'}`}).join("")}</div>`:""}
+ <div class="card"><h2>Pres dışı işler / notlar</h2>${[...rs].filter(r=>r.off||r.note).sort((a,b)=>(a.date+a.block)>(b.date+b.block)?1:-1).map(r=>`<p><b>${r.date} ${bl(r.block)}</b><br>${esc(r.off)||""}${r.note?`<br><span class="mut">Not: ${esc(r.note)}</span>`:""}</p>`).join("")||'<div class="mut">Not yok.</div>'}<div class="mut">Notlardan süre veya verimlilik hesaplanmaz.</div></div>`}`}
+function vMat(){return lst("Malzemeler",S.names.map((x,i)=>[`${x.n} <span class="mut">(${esc(x.t)})</span>`,i]),"names")+lst("Malzeme türleri ve pres kuralı",S.types.map((x,i)=>[`${esc(x.n)} <select style="width:auto" onchange="setRule(${i},this.value)"><option value="m" ${x.rule.k==="manual"?"selected":""}>Pres elle girilir</option><option value="d" ${x.rule.k==="div"?"selected":""}>N adet = 1 pres</option></select> ${x.rule.k==="div"?`<input type="number" min="1" style="width:70px" value="${x.rule.n}" onchange="setN(${i},this.value)">`:""}`,i]),"types")+`<div class="mut">Kural değişikliği yalnız yeni kayıtları etkiler; geçmiş kayıtlar kendi kuralını saklar. Yeni malzeme/tür, üretim girişinden eklenir.</div>`}
+function lst(t,items,key){return `<div class="card"><h2>${t}</h2>${items.map(([h,i])=>`<div class="row" style="justify-content:space-between;margin:6px 0"><span>${h}</span><span><button class="g" onclick="ren('${key}',${i})">Ad</button> <button class="g" onclick="rm('${key}',${i})">Sil</button></span></div>`).join("")||'<span class="mut">Boş</span>'}${key==="machines"||key==="units"?`<button class="g" onclick="addL('${key}')">+ Ekle</button>`:""}</div>`}
+function nm(x){return typeof x==="string"?x:x.n}
+async function ren(k,i){const o=S[k][i],v=prompt("Yeni ad (geçmiş kayıtlar değişmez):",nm(o));if(!v)return;typeof o==="string"?S[k][i]=v:o.n=v;await save();render()}
+async function rm(k,i){if(!confirm("Listeden silinsin mi? Geçmiş kayıtlar silinmez."))return;S[k].splice(i,1);await save();render()}
+async function addL(k){const v=prompt("Ad:");if(!v)return;S[k].push(v);await save();render()}
+async function setRule(i,v){S.types[i].rule=v==="m"?{k:"manual"}:{k:"div",n:3};await save();render()}
+async function setN(i,v){S.types[i].rule.n=Math.max(1,+v||1);await save()}
+function vSet(){return lst("Makineler",S.machines.map((x,i)=>[esc(x),i]),"machines")+lst("Fire birimleri",S.units.map((x,i)=>[esc(x),i]),"units")+
+ `<div class="card"><h2>Çalışma blokları ve hatırlatma</h2>${BLOCKS.map((b,i)=>`<div class="row" style="justify-content:space-between;margin:6px 0"><span>${bl(b.id)}</span><span>Hatırlat: <input type="time" style="width:auto" value="${S.remind[i]}" onchange="S.remind[${i}]=this.value;save()"></span></div>`).join("")}
+ <button class="b" onclick="askNotif()">Bildirimi aç</button> <span class="mut">İzin: ${window.Notification?Notification.permission:"desteklenmiyor"}</span>
+ <div class="warn">Bildirimler yalnız uygulama açıkken (arka planda canlıysa) güvenilir çalışır. Uygulama tamamen kapalıyken Chrome PWA zamanlanmış bildirim GÖNDEREMEZ. Kapalıyken için Capacitor ile yerel Android uygulaması gerekir (README).</div></div>
+ <div class="card"><h2>Yedekleme</h2><div class="row"><button class="b" onclick="expJ()">JSON yedek al</button><button class="g" onclick="$('#rj').click()">Yedekten geri yükle</button><button class="g" onclick="expC()">CSV dışa aktar</button></div><input id="rj" type="file" accept=".json" hidden onchange="impJ(this.files[0])">
+ <p class="mut">Sürüm 1.0 · Son yedek: ${S.lastBackup||"hiç alınmadı"} · Kayıt sayısı: ${S.records.length}<br>Tarayıcı geçmişini/site verisini temizlemek kayıtları SİLEBİLİR. Düzenli JSON yedek al.</p></div>
+ <div class="card"><h2>Logo</h2><input type="file" accept="image/*" onchange="logo(this.files[0])"><p class="mut">Resmî logo/renk bilinmediği için nötr renkler kullanıldı; logonu buradan yükle.</p></div>`}
+function logo(f){if(!f)return;const r=new FileReader();r.onload=async()=>{S.logo=r.result;await save();render()};r.readAsDataURL(f)}
+const dl=(n,t,m)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click()};
+async function expJ(){S.lastBackup=new Date().toLocaleString("tr-TR");await save();dl(`rabi-yedek-${ymd(new Date())}.json`,JSON.stringify({app:"rabi-pres",version:1,exportedAt:new Date().toISOString(),data:S}),"application/json");render()}
+function expC(){const h=["id","tarih","blok","calisma_sekli","makine","malzeme","tur","malzeme_adedi","pres","hesaplama","kalan","hatali","fire","fire_birimi","aciklama","pres_disi_is_notu","olusturma","duzenleme"],q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+ dl(`rabi-kayitlar-${ymd(new Date())}.csv`,"\ufeff"+[h.join(";")].concat(S.records.map(r=>[r.id,r.date,r.block,MODE[r.mode],r.machine||"Makine belirtilmedi",r.name,r.type,r.qty,r.press,r.method,r.rem??"",r.def,r.fire,r.fireUnit,r.note,r.off,r.created,r.edited||""].map(q).join(";"))).join("\r\n"),"text/csv")}
+async function impJ(f){if(!f)return;try{const j=JSON.parse(await f.text()),d=j.data;if(j.app!=="rabi-pres"||!d||!Array.isArray(d.records)||d.records.some(r=>!r.id||!r.date||!(r.block>=1&&r.block<=4)||!["tek","cift"].includes(r.mode)||typeof r.press!=="number"))throw "Geçersiz yedek dosyası";
+ if(confirm(`Yedekte ${d.records.length} kayıt var.\nTAMAM = Mevcut kayıtlar KORUNSUN, yedektekiler eklensin (aynı kayıtlar çoğaltılmaz).\nİPTAL = diğer seçenek`)){const ids=new Set(S.records.map(r=>r.id));d.records.forEach(r=>!ids.has(r.id)&&S.records.push(r));["names","machines","units"].forEach(k=>(d[k]||[]).forEach(x=>!S[k].some(y=>nm(y)===nm(x))&&S[k].push(x)));(d.types||[]).forEach(x=>!S.types.some(y=>y.n===x.n)&&S.types.push(x))}
+ else if(confirm("Mevcut TÜM veriler silinip yedekle DEĞİŞTİRİLSİN mi? (Önce otomatik güvenlik yedeği indirilir.)")){await expJ();S=Object.assign(DEF(),d)}else return;
+ await save();flash="Geri yükleme tamamlandı ✓";render()}catch(e){alert("Geri yükleme yapılamadı: "+e)}}
+async function askNotif(){if(!window.Notification)return alert("Bu tarayıcı bildirimi desteklemiyor.");await Notification.requestPermission();render()}
+async function tick(){const n=new Date(),m=n.getHours()*60+n.getMinutes(),wd=workday(n);let ch=false;
+ S.remind.forEach((t,i)=>{const tm=+t.slice(0,2)*60+ +t.slice(3),df=(m-tm+1440)%1440,key=wd+"|"+(i+1);if(df>5||S.notified[key])return;S.notified[key]=1;ch=true;
+  if(!S.records.some(r=>r.date===wd&&r.block===i+1)&&window.Notification&&Notification.permission==="granted"){const msg=`${bl(i+1)} 5 dk sonra bitiyor. Üretim girişi yapılmadı.`;navigator.serviceWorker?.getRegistration().then(r=>r?r.showNotification("Rabi Pres",{body:msg,icon:"icon-192.png",tag:key}):new Notification("Rabi Pres",{body:msg}));flash=msg;render()}});
+ if(ch)save()}
+(async()=>{try{const s=await load();if(s)S=Object.assign(DEF(),s)}catch(e){alert("Yerel depolama açılamadı: "+e)}navigator.storage?.persist?.();render();setInterval(tick,20000);tick();
+ if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})})();
+</script></body></html>
