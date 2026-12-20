@@ -59,6 +59,7 @@ function go(v){view=v;edit=null;render()}
 function render(){$("#nav").innerHTML=tabs.map(([k,l])=>`<button class="${view===k||(view==="form"&&k==="home")?"on":""}" onclick="go('${k}')">${l}</button>`).join("");
  if(S.logo){$("#logo").src=S.logo;$("#logo").hidden=false}
  $("#app").innerHTML=({home:vHome,form:vForm,hist:vHist,rep:vRep,mat:vMat,set:vSet})[view]();scrollTo(0,0);
+ if(view==="form"){[["f_mach","f_machN"],["f_name","f_nameN"],["f_type","f_typeN"]].forEach(([a,b])=>oth($("#"+a),b));pick()}
  if(flash){const t=document.createElement("div");t.className="toast";t.textContent=flash;document.body.append(t);flash="";setTimeout(()=>t.remove(),2500)}}
 function vHome(){const td=workday(),rs=S.records.filter(r=>r.date===td),a=agg(rs),sum=k=>rs.reduce((x,r)=>x+(r[k]||0),0),last=[...S.records].sort((a,b)=>a.created<b.created?-1:1).pop(),nb=nextBlock();
  const fire=Object.entries(rs.reduce((o,r)=>(r.fire&&(o[r.fireUnit]=(o[r.fireUnit]||0)+r.fire),o),{})).map(([u,v])=>v+" "+u).join(", ")||"0";
