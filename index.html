@@ -100,6 +100,24 @@ svg text{fill:var(--ink);font-size:11px}
 .dock{display:none}
 .rules{margin:8px 0 0;padding-left:18px}
 .rules li{margin:6px 0}
+.bed{width:100%;background:#c9b499 center/cover no-repeat;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;border:1px solid #8d734d;margin:8px 0 12px}
+.lane{flex:1;display:flex;min-height:0;border-bottom:1px solid rgba(70,42,12,.28)}
+.lane:last-child{border-bottom:0}
+.piece{position:relative;height:100%;min-width:0;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35);background:rgba(255,252,247,.82)}
+.piece img{position:absolute;left:50%;top:50%;width:170%;height:170%;object-fit:cover;transform:translate(-50%,-50%) rotate(-90deg)}
+.piece b{position:absolute;left:3px;right:3px;bottom:3px;font-size:10px;line-height:1.15;background:rgba(14,36,51,.8);color:#fff;border-radius:4px;padding:2px 4px;font-weight:650}
+.gap{height:100%}
+.bedlabel{font-size:12px;font-weight:750;color:var(--mut);margin-top:6px}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.filters button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.catalog button{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:6px;border:1px solid var(--line);background:var(--bg);border-radius:10px;text-align:left}
+.catalog img{width:100%;height:78px;object-fit:contain;background:#f4f1ea;border-radius:7px}
+.catalog span{font-size:12px;font-weight:750}
+.picked{display:grid;grid-template-columns:52px minmax(0,1fr) auto 64px auto auto;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.picked img{width:52px;height:52px;object-fit:contain;background:#f4f1ea;border-radius:8px}
+.picked .q{padding:8px}
+.group{border:1px solid var(--line);border-radius:14px;padding:12px;margin:12px 0;background:var(--bg)}
 [hidden]{display:none !important}
 @media(max-width:980px){
   .split{display:flex;flex-direction:column}
@@ -136,15 +154,66 @@ svg text{fill:var(--ink);font-size:11px}
 <nav class="dock" id="nav"></nav>
 <script>
 const MACHINES=[
-  {id:"ribex",n:"RIBEX ROBO",cap:3,fill:false,port:true,bed:"Yalnız kapak",blurb:"Boyut fark etmez, 3 kapak 1 prestir. Çekmece ve küçük kapak almaz. Portmanto ayrıdır: 2 adet 1 pres."},
-  {id:"wemhoner",n:"WEMHÖNER",cap:3,fill:true,port:true,bed:"Kapak + dolgu",blurb:"3 kapak 1 pres. Boş göze çekmece veya küçük kapak konur; dolgu ek pres sayılmaz. Portmanto 2 adettir."},
-  {id:"kocayusuf",n:"KOCAYUSUF",cap:3,fill:true,port:true,bed:"Geniş tabla",blurb:"WEMHÖNER ile aynı hesap, tabla daha büyüktür. Dolgu ek pres sayılmaz. Portmanto 2 adettir."}
+  {id:"ribex",n:"RIBEX ROBO",cap:3,fill:false,port:true,bed:"3 kapak / pres",blurb:"Yalnız kapak. Boy fark etmez, 3 kapak 1 prestir. Çekmece almaz. Yüklük 2 adettir."},
+  {id:"wemhoner",n:"WEMHÖNER",cap:3,fill:true,port:true,bed:"257,5 × 132 cm",blurb:"3 kapak 1 pres. Kapak kendi boyu kadar yer kaplar, kalan santime çekmece konur. Dolgu ek pres sayılmaz."},
+  {id:"kocayusuf",n:"KOCAYUSUF",cap:3,fill:true,port:true,bed:"285 × 130 cm",blurb:"Adet kuralı WEMHÖNER ile aynı, tabla daha uzun. Boş santim dolgudur, ek pres sayılmaz."}
 ];
 const SIZES=["210","180","162","134"];
+const LEN={"210":197,"180":170,"162":162,"134":134};
+const BEDS={wemhoner:{w:257.5,h:132,img:"models/wemhoner.jpg"},kocayusuf:{w:285,h:130,img:"models/kocayusuf.jpg"}};
 const PORT_CAP=2;
+const cat=(id,name,kind,img,size)=>({id,name,kind,img:"models/"+img,size:size||"",len:LEN[size]||0});
+const CATALOG=[
+  cat("210-arya","Arya","kapak","210-arya.png","210"),
+  cat("210-estelya","Estelya","kapak","210-estelya.png","210"),
+  cat("210-irem","İrem","kapak","210-irem.png","210"),
+  cat("210-side","Side","kapak","210-side.png","210"),
+  cat("210-beyza-5","Beyza 5 kapak","kapak","210-beyza-5.png","210"),
+  cat("180-asil","Asil","kapak","180-asil.png","180"),
+  cat("180-beyza","Beyza","kapak","180-beyza.png","180"),
+  cat("180-cemre","Cemre","kapak","180-cemre.png","180"),
+  cat("180-diva","Diva","kapak","180-diva.png","180"),
+  cat("180-estelya","Estelya","kapak","180-estelya.png","180"),
+  cat("180-kardelen","Kardelen","kapak","180-kardelen.png","180"),
+  cat("180-ozel","Özel","kapak","180-ozel.png","180"),
+  cat("162-estelya","Estelya","kapak","162-estelya.png","162"),
+  cat("162-irem","İrem","kapak","162-irem.png","162"),
+  cat("134-asil","Asil","kapak","134-asil.png","134"),
+  cat("134-beyza","Beyza","kapak","134-beyza.png","134"),
+  cat("134-cemre","Cemre","kapak","134-cemre.png","134"),
+  cat("134-diva","Diva","kapak","134-diva.png","134"),
+  cat("134-diva-ayna","Diva Ayna","kapak","134-diva-ayna.png","134"),
+  cat("134-estelya","Estelya","kapak","134-estelya.png","134"),
+  cat("134-kardelen","Kardelen","kapak","134-kardelen.png","134"),
+  cat("134-side","Side","kapak","134-side.png","134"),
+  cat("arya-komodin","Arya komodin","cekmece","arya-komodin.png"),
+  cat("asil-36","Asil 3/6","cekmece","asil-36.png"),
+  cat("beyza-masa-cekmece","Beyza masa çekmece","cekmece","beyza-masa-cekmece.png"),
+  cat("beyza-komodin","Beyza komodin","cekmece","beyza-komodin.png"),
+  cat("beyza-sifonyer","Beyza şifonyer","cekmece","beyza-sifonyer.png"),
+  cat("beyza-mega","Beyza mega şifonyer","cekmece","beyza-mega-sifonyer.png"),
+  cat("estelya-36","Estelya 3/6","cekmece","estelya-36.png"),
+  cat("irem-36","İrem 3/6","cekmece","irem-36.png"),
+  cat("kardelen-cemre-36","Kardelen-Cemre 3/6","cekmece","kardelen-cemre-36.png"),
+  cat("side-36","Side 3/6","cekmece","side-36.png"),
+  cat("ozel-komodin","Özel komodin","cekmece","ozel-komodin.png"),
+  cat("ozel-sifonyer","Özel şifonyer","cekmece","ozel-sifonyer.png"),
+  cat("diva-komodin","Diva komodin kapak","kucuk","diva-komodin-kapak.png"),
+  cat("beyza-klapa","Beyza klapa","klapa","beyza-klapa.png"),
+  cat("yukluk","Yüklük","portmanto","yukluk.png"),
+  cat("ayakkabilik","Ayakkabılık","diger","ayakkabilik.png"),
+  cat("beyza-baslik","Beyza başlık","diger","beyza-baslik.png"),
+  cat("beyza-masa","Beyza çalışma masası","diger","beyza-masa.png"),
+  cat("beyza-cok-2","Beyza çok amaçlı 2","diger","beyza-cok-2.png"),
+  cat("beyza-cok-4","Beyza çok amaçlı 4","diger","beyza-cok-4.png"),
+  cat("ozel-masa","Özel çalışma masası","diger","ozel-masa.png"),
+  cat("ozel-kitaplik","Özel kitaplık","diger","ozel-kitaplik.png")
+];
+const catById=id=>CATALOG.find(c=>c.id===id)||null;
+const FILTERS=[["210","210"],["180","180"],["162","162"],["134","134"],["dolgu","Dolgu"],["klapa","Klapa"],["diger","Diğer"]];
 const BLOCKS=[{id:1,s:"18:00",e:"20:00",m:120},{id:2,s:"20:15",e:"22:30",m:135},{id:3,s:"23:00",e:"01:30",m:150},{id:4,s:"01:45",e:"04:00",m:135}];
 const MODE={tek:"Tek kişi",cift:"Çift kişi"};
-const tabs=[["home","Panel"],["form","Giriş"],["hist","Kayıtlar"],["rep","Rapor"],["set","Ayarlar"]];
+const tabs=[["home","Panel"],["form","Blok"],["gun","Gün"],["hist","Kayıt"],["rep","Rapor"],["set","Ayar"]];
 const pad=n=>String(n).padStart(2,"0");
 const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const addDays=(s,n)=>{const d=new Date(s+"T12:00");d.setDate(d.getDate()+n);return ymd(d)};
@@ -158,7 +227,7 @@ const num=v=>{const s=String(v??"").trim();return /^\d+$/.test(s)?parseInt(s,10)
 const badQty=v=>{const s=String(v??"").trim();return s!==""&&!/^\d+$/.test(s)};
 const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(16).slice(2);
 const machineById=id=>MACHINES.find(m=>m.id===id)||null;
-const bl=id=>{const b=BLOCKS[id-1];return b?`${id}. blok ${b.s}–${b.e}`:""};
+const bl=id=>{if(!id)return "Gün toplamı";const b=BLOCKS[id-1];return b?`${id}. blok ${b.s}–${b.e}`:"Gün toplamı"};
 const DEF=()=>({v:2,records:[],workers:[],models:[],names:[],types:[{n:"Kapak",rule:{k:"div",n:3}},{n:"Çekmece",rule:{k:"manual"}}],machines:["RIBEX ROBO","WEMHÖNER","KOCAYUSUF"],units:["adet","kg","m²","m"],logo:"",remind:["19:55","22:25","01:25","03:55"],notified:{},lastBackup:""});
 function migrate(s){
   const d=Object.assign(DEF(),s||{});
@@ -173,14 +242,15 @@ let S=DEF(),view="home",edit=null,flash="",D=null,snap="",R={p:"day",d:workday()
 const db=()=>new Promise((ok,no)=>{const r=indexedDB.open("rabi-pres",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function load(){const d=await db();return new Promise(ok=>{const q=d.transaction("kv").objectStore("kv").get("state");q.onsuccess=()=>ok(q.result)})}
 async function save(){const d=await db();return new Promise((ok,no)=>{const t=d.transaction("kv","readwrite");t.objectStore("kv").put(S,"state");t.oncomplete=ok;t.onerror=()=>no(t.error)})}
+function isKlapaOnly(lines){const live=(lines||[]).filter(l=>num(l.qty)>0);return live.length>0&&live.every(l=>l.kind==="klapa")}
 function calcBatch(mach,lines,carryK,carryP){
   const qty=k=>lines.reduce((a,l)=>a+(l.kind===k?num(l.qty):0),0);
-  const kapak=qty("kapak"),port=qty("portmanto"),cek=qty("cekmece"),kucuk=qty("kucuk");
-  const fillers=cek+kucuk,pool=(+carryK||0)+kapak,rawRem=pool%mach.cap,openEyes=rawRem?mach.cap-rawRem:0;
+  const kapak=qty("kapak")+qty("diger"),port=qty("portmanto"),cek=qty("cekmece"),kucuk=qty("kucuk"),klapa=qty("klapa");
+  const fillers=cek+kucuk+(kapak+port>0?klapa:0),pool=(+carryK||0)+kapak,rawRem=pool%mach.cap,openEyes=rawRem?mach.cap-rawRem:0;
   let pressK=Math.floor(pool/mach.cap),remK=rawRem,closedByFill=false;
   if(mach.fill&&remK>0&&fillers>0){pressK+=1;remK=0;closedByFill=true}
   const poolP=(+carryP||0)+port,pressP=Math.floor(poolP/PORT_CAP),remP=poolP%PORT_CAP;
-  return {kapak,port,cek,kucuk,fillers,pool,poolP,pressK,remK,pressP,remP,press:pressK+pressP,closedByFill,openEyes};
+  return {kapak,port,cek,kucuk,klapa,fillers,pool,poolP,pressK,remK,pressP,remP,press:pressK+pressP,closedByFill,openEyes};
 }
 function methodText(mach,c){
   const p=[`Kapak ${mach.cap}=1 pres → ${c.pressK}`];
@@ -196,6 +266,10 @@ function rebuild(machineId){
   const list=S.records.filter(r=>r.schema===2&&r.machineId===machineId).sort((a,b)=>recOrder(a)<recOrder(b)?-1:1);
   let ck=0,cp=0,changed=false;
   for(const r of list){
+    if(r.manualPress){
+      if(r.carryK!==ck||r.carryP!==cp||r.remK!==ck||r.remP!==cp){changed=true;Object.assign(r,{carryK:ck,carryP:cp,remK:ck,remP:cp})}
+      continue;
+    }
     const c=calcBatch(mach,r.lines||[],ck,cp);
     const method=methodText(mach,c);
     if(r.carryK!==ck||r.carryP!==cp||r.remK!==c.remK||r.remP!==c.remP||r.press!==c.press||r.pressK!==c.pressK||r.pressP!==c.pressP||r.closedByFill!==c.closedByFill||r.method!==method){
@@ -243,10 +317,11 @@ function piece(r,kind){
   return 0;
 }
 function lineText(lines){
-  const kn={portmanto:"Portmanto",cekmece:"Çekmece",kucuk:"Küçük kapak"};
-  return (lines||[]).map(l=>l.kind==="kapak"?`${l.size} ${l.model||""} ×${l.qty}`.replace(/\s+/g," ").trim():`${kn[l.kind]||l.kind} ${l.model||""} ×${l.qty}`.replace(/\s+/g," ").trim()).join(" · ");
+  const kn={portmanto:"Yüklük",cekmece:"Çekmece",kucuk:"Küçük kapak",klapa:"Klapa",diger:""};
+  return (lines||[]).map(l=>l.kind==="kapak"?`${l.size} ${l.model||""} ×${l.qty}`.replace(/\s+/g," ").trim():`${kn[l.kind]||""} ${l.model||""} ×${l.qty}`.replace(/\s+/g," ").trim()).join(" · ");
 }
-function blankDraft(){return {legacy:false,date:workday(),block:currentBlock(),mode:"tek",machineId:"ribex",op1:"",op2:"",lines:[{kind:"kapak",size:"210",model:"",qty:""}],def:"",fire:"",fireUnit:S.units[0]||"adet",note:"",off:""}}
+function asLine(l){const c=catById(l.catId);return {catId:l.catId||"",kind:l.kind,size:l.size||"",model:l.model||"",len:l.len||(c&&c.len)||LEN[l.size]||0,qty:String(l.qty??""),img:l.img||(c&&c.img)||""}}
+function blankDraft(){return {legacy:false,date:workday(),block:currentBlock(),mode:"tek",machineId:"wemhoner",op1:"",op2:"",lines:[],def:"",fire:"",fireUnit:S.units[0]||"adet",note:"",off:"",klapaPress:"",catFilter:"210"}}
 function initDraft(rec){
   if(!rec){
     D=blankDraft();
@@ -254,52 +329,130 @@ function initDraft(rec){
     if(l){D.mode=l.mode||"tek";D.machineId=l.machineId||D.machineId;D.op1=l.op1||"";if(l.mode==="cift")D.op2=l.op2||""}
     return;
   }
-  D={legacy:false,date:rec.date,block:rec.block,mode:rec.mode,machineId:rec.machineId,op1:rec.op1||"",op2:rec.op2||"",lines:(rec.lines&&rec.lines.length?rec.lines:[{kind:"kapak",size:"210",model:"",qty:""}]).map(l=>({kind:l.kind,size:l.size||"210",model:l.model||"",qty:String(l.qty??"")})),def:rec.def?String(rec.def):"",fire:rec.fire?String(rec.fire):"",fireUnit:rec.fireUnit||"adet",note:rec.note||"",off:rec.off||""};
+  D={legacy:false,date:rec.date,block:rec.block||currentBlock(),mode:rec.mode,machineId:rec.machineId,op1:rec.op1||"",op2:rec.op2||"",lines:(rec.lines||[]).map(asLine),def:rec.def?String(rec.def):"",fire:rec.fire?String(rec.fire):"",fireUnit:rec.fireUnit||"adet",note:rec.note||"",off:rec.off||"",klapaPress:rec.manualPress?String(rec.press):"",catFilter:"210"};
 }
-function pack(){return JSON.stringify({date:D.date,block:D.block,mode:D.mode,machineId:D.machineId,op1:D.op1,op2:D.op2,lines:D.lines,def:D.def,fire:D.fire,fireUnit:D.fireUnit,note:D.note,off:D.off})}
+function pack(){return JSON.stringify({date:D.date,block:D.block,mode:D.mode,machineId:D.machineId,op1:D.op1,op2:D.op2,lines:D.lines,def:D.def,fire:D.fire,fireUnit:D.fireUnit,note:D.note,off:D.off,klapaPress:D.klapaPress})}
 function takeSnap(){if(D&&!D.legacy)snap=pack()}
-function isDirty(){if(view!=="form"||!D||D.legacy)return false;readForm();return pack()!==snap}
+function isDirty(){
+  if(view==="form"&&D&&!D.legacy){readForm();return pack()!==snap}
+  if(view==="gun"&&G){readGun();return gunPack()!==gunSnap}
+  return false;
+}
 function readForm(){
   if(!D||D.legacy||!$("#f_date"))return;
   D.date=$("#f_date").value||D.date;
   D.block=+$("#f_block").value||D.block;
   D.op1=$("#op1").value;
-  D.op2=$("#op2").value;
+  D.op2=$("#op2")?$("#op2").value:"";
   D.def=$("#f_def").value;
   D.fire=$("#f_fire").value;
   D.fireUnit=$("#f_unit").value;
   D.note=$("#f_note").value;
   D.off=$("#f_off").value;
-  document.querySelectorAll("[data-line]").forEach(row=>{
+  if($("#f_klapa"))D.klapaPress=$("#f_klapa").value;
+  document.querySelectorAll(".formcol [data-line]").forEach(row=>{
     const line=D.lines[+row.dataset.line];if(!line)return;
-    const s=row.querySelector(".s"),m=row.querySelector(".m"),q=row.querySelector(".q"),k=row.querySelector(".k");
-    if(k)line.kind=k.value;if(s&&!s.disabled)line.size=s.value;if(m)line.model=m.value;if(q)line.qty=q.value;
+    const q=row.querySelector(".q");if(q)line.qty=q.value;
   });
 }
 function onEdit(){readForm();paintCalc()}
 function dots(filled,cap){return `<span class="dots">${Array.from({length:cap},(_,i)=>`<i class="${i<filled?"on":""}"></i>`).join("")}</span>`}
+function pieceBox(item,pct){
+  const len=item&&item.len?` · ${item.len} cm`:"";
+  const img=item&&item.img?`<img src="${esc(item.img)}" alt="">`:"";
+  return `<div class="piece" style="width:${pct}%">${img}<b>${esc(item?item.name:"")}${len}</b></div>`;
+}
+function oneBed(bed,lanes,fills,two){
+  const idx=two?[0,1]:[0,1,2];
+  const rows=idx.map(i=>{
+    const p=lanes[i],bucket=(fills&&fills[i])||[];
+    const pct=p?(p.len?Math.min(96,p.len/bed.w*100):100):0;
+    const used=bucket.length?Math.max(0,100-pct):0;
+    let inner="";
+    if(p)inner+=pieceBox(p,pct||100);
+    if(bucket.length&&used>3){const each=used/bucket.length;bucket.slice(0,4).forEach(f=>inner+=pieceBox(f,each))}
+    else if(p&&100-pct>1)inner+=`<div class="gap" style="width:${100-pct}%"></div>`;
+    else if(!p)inner=`<div class="gap" style="width:100%"></div>`;
+    return `<div class="lane">${inner}</div>`;
+  }).join("");
+  return `<div class="bed" style="aspect-ratio:${bed.w}/${bed.h};background-image:url('${bed.img}')">${rows}</div>`;
+}
+function tablaHTML(mach,lines){
+  const bed=BEDS[mach.id];
+  if(!bed)return `<p class="mut">RIBEX ROBO’da tabla ölçüsü yok. Pres adedi boydan bağımsız: 3 kapak = 1 pres.</p>`;
+  const doors=[],fills=[],ports=[];
+  (lines||[]).forEach(l=>{
+    const n=Math.min(num(l.qty),40);if(!n)return;
+    const c=catById(l.catId);
+    const item={name:l.model||(c&&c.name)||"",img:l.img||(c&&c.img)||"",len:l.len||(c&&c.len)||LEN[l.size]||0};
+    for(let i=0;i<n;i++){
+      if(l.kind==="portmanto")ports.push(item);
+      else if(l.kind==="cekmece"||l.kind==="kucuk"||l.kind==="klapa")fills.push(item);
+      else doors.push(item);
+    }
+  });
+  const chunks=[];const q=doors.slice();
+  while(q.length){const chunk=[];for(let i=0;i<3&&q.length;i++)chunk.push(q.shift());chunks.push(chunk)}
+  const fb=[[],[],[]];fills.forEach((f,i)=>fb[i%3].push(f));
+  let html=`<p class="mut">${esc(mach.n)} ${String(bed.w).replace(".",",")} × ${bed.h} cm. 210 kapak ${LEN["210"]} cm, 180 kapak ${LEN["180"]} cm. 210 ile 180 kulp deliği aynıdır. Boş kalan santim çekmece yeridir, ek pres açmaz.</p>`;
+  if(!chunks.length&&!ports.length)return html+`<p class="mut">${fills.length?"Seçilenler dolgu. Kapak yoksa pres açmaz.":"Tabla boş. Model seç."}</p>`;
+  chunks.slice(0,6).forEach((chunk,idx)=>{
+    html+=`<div class="bedlabel">${idx+1}. kapak presi</div>${oneBed(bed,chunk,idx===Math.min(chunks.length,6)-1?fb:[[],[],[]],false)}`;
+  });
+  if(chunks.length>6)html+=`<p class="mut">Çizimde ilk 6 pres var. Toplam ${chunks.length} kapak presi.</p>`;
+  const pq=ports.slice();let pi=0;
+  while(pq.length&&pi<4){const chunk=[];for(let i=0;i<2&&pq.length;i++)chunk.push(pq.shift());html+=`<div class="bedlabel">${pi+1}. yüklük presi · 2 adet</div>${oneBed(bed,chunk,[[],[]],true)}`;pi++}
+  return html;
+}
+function pickedHTML(lines,ctx){
+  if(!lines.length)return `<p class="mut">Alttan modele bas. Aynı modele tekrar basınca adet artar.</p>`;
+  return lines.map((l,i)=>{
+    const len=l.len||LEN[l.size]||0;
+    const meta=l.kind==="kapak"&&len?`${l.size} · tabla boyu ${len} cm`:l.kind==="klapa"?"Klapa · pres elle sorulur":l.kind==="portmanto"?"Yüklük · 2 adet = 1 pres":l.kind==="diger"?"1 kapak yeri sayılır":"Dolgu · ek pres değil";
+    const img=l.img?`<img src="${esc(l.img)}" alt="">`:`<img alt="">`;
+    return `<div class="picked" data-line="${i}">${img}<div><b>${esc(l.model||"Parça")}</b><div class="mut">${meta}</div></div><button type="button" class="g" onclick="chgQty('${ctx}',${i},-1)">−</button><input class="q" type="number" min="0" step="1" value="${esc(l.qty)}" onchange="${ctx==="form"?"onEdit()":"onGunEdit()"}"><button type="button" class="g" onclick="chgQty('${ctx}',${i},1)">+</button><button type="button" class="icon" onclick="delPick('${ctx}',${i})" aria-label="Sil">×</button></div>`;
+  }).join("");
+}
+function catalogHTML(ctx,filter,mach){
+  const filters=FILTERS.filter(([k])=>mach.fill||k!=="dolgu");
+  const items=CATALOG.filter(c=>{
+    if((c.kind==="cekmece"||c.kind==="kucuk")&&!mach.fill)return false;
+    if(filter==="dolgu")return c.kind==="cekmece"||c.kind==="kucuk";
+    if(filter==="klapa")return c.kind==="klapa";
+    if(filter==="diger")return c.kind==="diger"||c.kind==="portmanto";
+    return c.kind==="kapak"&&c.size===filter;
+  });
+  const note=filter==="210"||filter==="180"?"210 ve 180 kulp deliği aynı. 134 ile 162 birbirine yakındır.":filter==="dolgu"?"Çekmece boyu ayrıca verilmedi. Boş santime girer, pres açmaz.":filter==="klapa"?"Gün yalnız klapaysa pres adedini sen yazarsın.":"";
+  return `<div class="filters">${filters.map(([k,l])=>`<button type="button" class="g ${filter===k?"on":""}" onclick="setFilter('${ctx}','${k}')">${l}</button>`).join("")}</div>${note?`<p class="mut">${note}</p>`:""}<div class="catalog">${items.map(c=>`<button type="button" onclick="pickCat('${ctx}','${c.id}')"><img src="${c.img}" alt=""><span>${esc(c.name)}</span><small class="mut">${c.len?c.len+" cm":c.kind==="klapa"?"pres elle":c.kind==="portmanto"?"2 / pres":c.kind==="diger"?"1 yer":"dolgu"}</small></button>`).join("")||'<p class="mut">Bu makinede bu grup yok.</p>'}</div>`;
+}
 function mixText(){return D.lines.filter(l=>l.kind==="kapak"&&num(l.qty)).map(l=>`${l.size}${l.model?" "+l.model:""} ×${num(l.qty)}`).join(", ")}
 function paintCalc(){
   const el=$("#calcbox");if(!el||!D)return;
   const mach=machineById(D.machineId);if(!mach)return;
   const carry=lastCarry(D.machineId,edit);
   const c=calcBatch(mach,D.lines,carry.k,carry.p);
-  const filled=c.pool?(c.closedByFill||c.remK===0?mach.cap:c.remK):0;
-  const meter=c.closedByFill?"Dolgu ile kapanan grup":c.remK?`${c.remK} kapak açık grupta`:(c.pool?"Son kapak grubu dolu":"Henüz kapak yok");
-  let html=`<div class="score"><div><b>${c.press}</b><span> toplam pres</span></div><div><span>${c.pressK} kapak presi</span><br><span>${c.pressP} portmanto presi</span></div></div>`;
-  html+=`<div class="meter">${dots(filled,mach.cap)}<span>${meter}</span></div><ul class="calc-list">`;
-  html+=`<li>Kapak <b>${c.kapak}</b>${mixText()?` (${esc(mixText())})`:""} + devreden <b>${carry.k}</b></li>`;
-  html+=`<li>${mach.cap} kapak = 1 pres → <b>${c.pressK} pres</b>, devreden <b>${c.remK}</b></li>`;
-  if(mach.port)html+=`<li>Portmanto <b>${c.port}</b> + devreden <b>${carry.p}</b> → <b>${c.pressP} pres</b>, devreden <b>${c.remP}</b></li>`;
-  if(mach.fill){
-    html+=`<li>Çekmece <b>${c.cek}</b>, küçük kapak <b>${c.kucuk}</b>. Ek pres açmaz.</li>`;
-    if(c.closedByFill)html+=`<li class="good">${c.openEyes} boş göz dolgu ile kapandı. Fazla dolgu yeni pres açmaz.</li>`;
-    else if(c.remK)html+=`<li>Açık grupta ${c.openEyes} boş göz var. Çekmece veya küçük kapak bu presi kapatır.</li>`;
-  }else if(c.remK)html+=`<li>${c.remK} kapak devreder. RIBEX’te dolgu yok; başka model kapakla 3’e tamamlanır.</li>`;
-  html+=`</ul>`;
-  html+=carry.from?`<p class="mut">Devreden: ${esc(carry.from.date)} · ${bl(carry.from.block)}</p>`:`<p class="mut">Bu makinede, bu bloktan önce devreden yok.</p>`;
-  if(edit&&S.records.some(r=>r.schema===2&&r.machineId===D.machineId&&r.id!==edit&&recOrder(r)>recOrder(S.records.find(x=>x.id===edit)||{})))html+=`<p class="mut">Kayıt düşünce aynı makinedeki sonraki devredenler yenilenir.</p>`;
+  let html="";
+  if(isKlapaOnly(D.lines)){
+    const typed=String(D.klapaPress??"").trim();
+    html=`<div class="score"><div><b>${typed===""?"–":num(typed)}</b><span> klapa presi</span></div></div><p class="need">Yalnız klapa var. Pres adedi otomatik hesaplanmaz, aşağıya yaz.</p>`;
+  }else{
+    const filled=c.pool?(c.closedByFill||c.remK===0?mach.cap:c.remK):0;
+    const meter=c.closedByFill?"Dolgu ile kapanan grup":c.remK?`${c.remK} kapak açık grupta`:(c.pool?"Son kapak grubu dolu":"Henüz kapak yok");
+    html=`<div class="score"><div><b>${c.press}</b><span> toplam pres</span></div><div><span>${c.pressK} kapak presi</span><br><span>${c.pressP} yüklük presi</span></div></div>`;
+    html+=`<div class="meter">${dots(filled,mach.cap)}<span>${meter}</span></div><ul class="calc-list">`;
+    html+=`<li>Kapak <b>${c.kapak}</b>${mixText()?` (${esc(mixText())})`:""} + devreden <b>${carry.k}</b></li>`;
+    html+=`<li>${mach.cap} kapak = 1 pres → <b>${c.pressK} pres</b>, devreden <b>${c.remK}</b></li>`;
+    if(c.port)html+=`<li>Yüklük <b>${c.port}</b> + devreden <b>${carry.p}</b> → <b>${c.pressP} pres</b>, devreden <b>${c.remP}</b></li>`;
+    if(mach.fill){
+      html+=`<li>Çekmece <b>${c.cek}</b>, küçük kapak <b>${c.kucuk}</b>${c.klapa?`, klapa <b>${c.klapa}</b>`:""}. Ek pres açmaz.</li>`;
+      if(c.closedByFill)html+=`<li class="good">Boş göz dolgu ile kapandı. Fazla dolgu yeni pres açmaz.</li>`;
+      else if(c.remK)html+=`<li>Açık grupta ${c.openEyes} boş göz var. Çekmece bu presi kapatır.</li>`;
+    }else if(c.remK)html+=`<li>${c.remK} kapak devreder. RIBEX dolgu almaz.</li>`;
+    html+=`</ul>`;
+    html+=carry.from?`<p class="mut">Devreden: ${esc(carry.from.date)} · ${bl(carry.from.block)}</p>`:`<p class="mut">Bu makinede, bu kayıttan önce devreden yok.</p>`;
+  }
   if(D.mode==="cift"&&low(D.op2).length<2)html+=`<p class="need">Çift çalışmada ikinci kişinin adı zorunlu.</p>`;
+  html+=tablaHTML(mach,D.lines);
   el.innerHTML=html;
 }
 function showErr(msg){const e=$("#formErr");if(!e){alert(msg);return}e.hidden=false;e.textContent=msg;e.scrollIntoView({block:"nearest"})}
@@ -327,10 +480,10 @@ function vNew(){
       <p class="mut">${D.mode==="cift"?"Çift çalışmada ikinci isim boş bırakılamaz. Üretim ikiye bölünmez.":"Tek kişide yalnız bir ad yazılır."}</p>
     </div>
     <div class="card"><h2>Baskı kalemleri</h2>
-      ${D.lines.map((l,i)=>lineRow(l,i,mach)).join("")}
+      ${pickedHTML(D.lines,"form")}
+      ${isKlapaOnly(D.lines)?`<div class="need"><label>Klapa pres adedi</label><input id="f_klapa" type="number" min="0" step="1" inputmode="numeric" value="${esc(D.klapaPress||"")}" oninput="onEdit()"><p>Bu blok yalnız klapa. Kaç pres attığını yaz.</p></div>`:""}
+      ${catalogHTML("form",D.catFilter||"210",mach)}
       <datalist id="modellist">${dlm}</datalist>
-      <div class="row" style="margin-top:10px"><button type="button" class="g" onclick="addLine('kapak')">+ Kapak</button>${mach.port?`<button type="button" class="g" onclick="addLine('portmanto')">+ Portmanto</button>`:""}${mach.fill?`<button type="button" class="g" onclick="addLine('cekmece')">+ Çekmece</button><button type="button" class="g" onclick="addLine('kucuk')">+ Küçük kapak</button>`:""}</div>
-      <p class="mut">Boyutlar: 210, 180, 162, 134. Farklı model ve boyutlar aynı kapak presinde toplanır. ${mach.fill?"Çekmece ve küçük kapak yalnız boş gözü doldurur.":"RIBEX ROBO dolgu almaz."} Portmanto kapakla karışmaz.</p>
     </div>
     <div class="card"><h2>Kalite ve not</h2>
       <div class="g2"><div><label>Hatalı ürün</label><input type="number" min="0" step="1" id="f_def" value="${esc(D.def)}"></div><div><label>Fire</label><div class="row"><input type="number" step="any" min="0" id="f_fire" value="${esc(D.fire)}" style="flex:1"><select id="f_unit" style="flex:1">${S.units.map(u=>`<option ${u===D.fireUnit?"selected":""}>${esc(u)}</option>`).join("")}</select></div></div></div>
@@ -349,9 +502,29 @@ function setMach(id){
   D.machineId=id;
   if(!m.fill)D.lines=D.lines.filter(l=>l.kind!=="cekmece"&&l.kind!=="kucuk");
   if(!m.port)D.lines=D.lines.filter(l=>l.kind!=="portmanto");
-  if(!D.lines.length)D.lines.push({kind:"kapak",size:"210",model:"",qty:""});
   render();
 }
+function setFilter(ctx,f){if(ctx==="form"){readForm();D.catFilter=f;render()}else{readGun();G.groups[+ctx].filter=f;render()}}
+function linesOf(ctx){return ctx==="form"?D.lines:G.groups[+ctx].lines}
+function pickCat(ctx,id){
+  if(ctx==="form")readForm();else readGun();
+  const c=catById(id);if(!c)return;
+  const mach=ctx==="form"?machineById(D.machineId):machineById(G.groups[+ctx].machineId);
+  if((c.kind==="cekmece"||c.kind==="kucuk")&&mach&&!mach.fill){alert("RIBEX ROBO dolgu almaz.");return}
+  const lines=linesOf(ctx);
+  const hit=lines.find(l=>l.catId===id);
+  if(hit)hit.qty=String(num(hit.qty)+1);
+  else lines.push({catId:id,kind:c.kind,size:c.size,model:c.name,len:c.len,qty:"1",img:c.img});
+  render();
+}
+function chgQty(ctx,i,d){
+  if(ctx==="form")readForm();else readGun();
+  const lines=linesOf(ctx),l=lines[i];if(!l)return;
+  const n=Math.max(0,num(l.qty)+d);
+  if(!n)lines.splice(i,1);else l.qty=String(n);
+  render();
+}
+function delPick(ctx,i){if(ctx==="form")readForm();else readGun();linesOf(ctx).splice(i,1);render()}
 function setMode(m){readForm();D.mode=m;render()}
 function onKind(sel){
   readForm();
